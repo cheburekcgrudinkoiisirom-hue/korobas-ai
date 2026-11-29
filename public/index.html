@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Коробас — чат</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #10131b;
+      color: white;
+      font-family: Arial, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 18px;
+      background: #202638;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .message {
+      max-width: 85%;
+      padding: 12px 15px;
+      border-radius: 16px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .user {
+      align-self: flex-end;
+      background: #5368d8;
+    }
+    .bot {
+      align-self: flex-start;
+      background: #293246;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: #202638;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 13px;
+      border: 0;
+      border-radius: 12px;
+      background: #343e53;
+      color: white;
+      font-size: 16px;
+      outline: none;
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 0 18px;
+      background: #7185ff;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    button:disabled { opacity: .5; }
+  </style>
+</head>
+<body>
+  <header>📦 Коробас</header>
+  <main id="messages">
+    <div class="message bot">Привет! Я Коробас! О чём поговорим? 😈</div>
+  </main>
+  <form id="form">
+    <input id="input" placeholder="Напиши Коробасу..." autocomplete="off">
+    <button id="send">➤</button>
+  </form>
+
+  <script>
+    const messagesEl = document.getElementById("messages");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const send = document.getElementById("send");
+    const history = [];
+
+    function addMessage(text, who) {
+      const div = document.createElement("div");
+      div.className = "message " + who;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      history.push({ role: "user", content: text });
+      input.value = "";
+      send.disabled = true;
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Ошибка сервера");
+
+        addMessage(data.reply, "bot");
+        history.push({ role: "assistant", content: data.reply });
+      } catch (error) {
+        addMessage("Не получилось подключиться 😢 Попробуй позже.", "bot");
+      } finally {
+        send.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
